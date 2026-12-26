@@ -1,6 +1,4 @@
-// Session-only approximation of the private app's metadata channel.
-const normal = (value) =>
-  (value || "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+import { normal, match, modelProfile } from "./model.js";
 export const artistKey = (song) => normal(song.artist);
 export const discount = (index) => 1 / Math.log2(index + 2);
 
@@ -40,26 +38,37 @@ export function features(song) {
 
 export function shortlist(library, last) {
   if (!last || !last.plays) return [];
-  const profile = new Map();
+  const profile = new Map(),
+    weights = new Map();
   for (const song of library) {
     if (!song.plays) continue;
     const weight = Math.log2(1 + song.plays) + (song === last ? 0.7 : 0);
+    const id = match(song);
+    if (id !== undefined) weights.set(id, (weights.get(id) || 0) + weight);
     for (const [key, value] of song.features)
       profile.set(key, (profile.get(key) || 0) + weight * value);
   }
+  const modelScore = modelProfile(weights);
+  let squared = 0;
+  for (const value of profile.values()) squared += value * value;
+  const norm = Math.sqrt(squared) || 1;
   const pool = [];
   for (const song of library) {
     if (song === last || song.disabled) continue;
     let score = 0;
     for (const [key, value] of song.features)
       score += value * (profile.get(key) || 0);
-    if (score > 0) pool.push({ song, score });
+    score /= norm;
+    const learned = modelScore(song);
+    const blended = learned !== undefined;
+    if (blended) score = 0.4 * score + 0.6 * learned;
+    if (score > 0) pool.push({ song, score, blended });
   }
   pool.sort((a, b) => b.score - a.score);
   const peak = pool[0]?.score || 1;
   return pool
     .slice(0, 100)
-    .map(({ song, score }, i) => ({ song, score: score / peak, rank: i + 1 }));
+    .map((row, i) => ({ ...row, score: row.score / peak, rank: i + 1 }));
 }
 
 // Reorder the same candidates using a within-list penalty. Unknown artists

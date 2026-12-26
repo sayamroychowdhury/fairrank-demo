@@ -7,7 +7,7 @@
       content="default-src 'none'; script-src 'self'; media-src blob:; img-src blob: 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>FairRank · Local player</title>
+    <title>FairRank · Song comparison and local player</title>
     <link rel="icon" href="../mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../study.css" />
     <link rel="stylesheet" href="player.css" />
@@ -42,6 +42,9 @@
             <span aria-hidden="true">+</span> Choose audio files
           </button>
           <small>Or drop files here. Audio stays in this tab.</small>
+          <a class="model-link" href="#model"
+            >No files? Explore 24 songs with LightGCN ↓</a
+          >
         </div>
         <div class="art" aria-hidden="true">
           <div class="cover">
@@ -62,7 +65,7 @@
       <section id="session" hidden>
         <div class="toolbar">
           <div>
-            <div class="eyebrow">Listening demo · Metadata only</div>
+            <div class="eyebrow" id="matches"></div>
             <h1>Your library</h1>
           </div>
           <div class="buttons">
@@ -108,6 +111,7 @@
               />
               <div id="comparison" aria-live="polite"></div>
               <p id="caption"></p>
+              <p id="source"></p>
               <div class="tabs" role="group" aria-label="Recommendation order">
                 <button id="original" aria-pressed="false">Relevance</button
                 ><button id="balanced" aria-pressed="true">
@@ -117,6 +121,58 @@
               <div id="picks"></div>
             </div>
           </section>
+        </div>
+      </section>
+      <section id="model" aria-labelledby="model-title">
+        <div class="model-controls">
+          <div class="eyebrow">LightGCN &nbsp; / &nbsp; Last.fm 1K</div>
+          <h2 id="model-title">Who moves up?</h2>
+          <p>
+            Pick a song to see its closest neighbours among 23 others. Turn up
+            exploration to give more artists a chance in the top ten.
+          </p>
+          <label for="reference">Reference song</label>
+          <select id="reference"></select>
+          <div class="toolbar">
+            <label for="adjust">Artist exploration</label
+            ><output id="amount" for="adjust"></output>
+          </div>
+          <input
+            type="range"
+            id="adjust"
+            min="0"
+            max="100"
+            step="5"
+            value="75"
+          />
+          <div id="changes" aria-live="polite"></div>
+          <p>
+            Lower Gini means more even exposure across candidate artists. Set
+            exploration to zero for pure similarity.
+          </p>
+          <details>
+            <summary>Where the scores come from</summary>
+            <p>
+              LightGCN learned from listener and song connections. Each score is
+              the cosine similarity of two trained song vectors. Higher scores
+              indicate closer listening patterns.
+            </p>
+            <p>
+              These 276 scores cover 24 selected songs. The slider applies a
+              repeat-artist penalty within one list. This example runs
+              independently of your listening and the full study.
+            </p>
+          </details>
+        </div>
+        <div class="chart-panel">
+          <div class="chart-labels">
+            <span>Top 10 · Song and artist</span><span>Cosine</span>
+          </div>
+          <ol id="neighbours"></ol>
+          <p>
+            Arrows show movement from similarity rank. This comparison has no
+            audio and leaves your profile unchanged.
+          </p>
         </div>
       </section>
       <section id="how">
@@ -136,8 +192,8 @@
             <h3>Build a listening profile</h3>
             <p>
               Listen for 30 seconds or half a song. The player compares artist,
-              album, genre and title tags in this tab. The trained Last.fm model
-              stays private.
+              album, genre and title tags in this tab. When both songs match the
+              24-song selection, the player also uses trained LightGCN scores.
             </p>
           </article>
           <article>
@@ -156,6 +212,12 @@
             No audio or listening history is uploaded. Refreshing or clearing
             this tab resets your session. The session starts empty and uses only
             files you choose.
+          </p>
+          <p>
+            Artist and title must match after case, Unicode and whitespace
+            normalisation. Tags cannot verify the recording. Matching candidates
+            use 60% LightGCN and 40% metadata when your listening profile
+            contains a match. Other scores use metadata alone.
           </p>
           <p>
             Both lists use up to 100 related tracks, excluding your latest

@@ -16,11 +16,19 @@ An interactive study of how artist exposure changes when a music recommender reo
 
 The test lists have 20 positions. The top 5 and top 10 are prefixes. Artist exposure sums 1/log₂(rank + 1) across lists. Gini includes training artists with zero exposure. Tail share measures exposure outside the most played fifth of artists. The full table shows means and sample standard deviations for seeds 42, 123 and 2026. All seeds share a single split. Results describe offline ranking, not changes in actual listening behaviour.
 
+## Explore the trained model
+
+[Compare 24 songs](https://sayamroychowdhury.github.io/fairrank-demo/player/#model) without providing files. Pick a reference song, set exploration to zero to see the closest tracks, then increase it to compare the top ten. Arrows show changes from the original cosine ranking. Gini covers the artists among the other 23 songs. The example uses a deliberately uneven selection of eight artists. The full experiment above uses a much larger catalogue.
+
+The site includes 276 pairwise cosine similarities rounded to six decimals from the study's LightGCN item export. A score describes proximity in the learned listener–song graph. It does not measure acoustic similarity. The comparison leaves listening history untouched.
+
 ## Try the player
 
 Choose a few authorised songs from multiple artists. A shared genre helps the player find related songs. Listen for 30 seconds or half the song, whichever comes first. Seeking ahead does not count. Compare the relevance order with the exposure-aware order, then change the exploration slider. Use the pencil to edit tags in memory.
 
-This browser-only demonstration matches artist, album, genre and title features against a session profile. Repeat plays contribute logarithmically and the latest qualifying listen gets extra weight. The slider adjusts a penalty for an artist already appearing higher in the list. A promoted song must retain at least 70% of the strongest remaining score. Gini covers artists in the candidate pool and is hidden when artist tags are missing.
+This browser-only demonstration matches artist, album, genre and title features against a session profile. The player matches artist and title to the selection after Unicode, case and whitespace normalisation. Matching tags cannot identify a specific recording. When the candidate and at least one qualifying listen match, the player blends 60% LightGCN cosine with 40% metadata cosine. Other candidates use metadata alone.
+
+For matched listens with weights w and pairwise cosine matrix K, the model component for candidate j is (Kw)ⱼ / √(wᵀKw). This gives the cosine with the weighted sum of unit vectors using only the published scores. Repeat plays contribute logarithmically and the latest qualifying listen gets extra weight. The slider adjusts a penalty for an artist already appearing higher in the list. A promoted song must retain at least 70% of the strongest remaining score. Gini covers artists in the candidate pool and is hidden when artist tags are missing.
 
 Audio and tag edits stay in the tab. Refresh or clear the session to reset the player. This separate demonstration does not serve trained embeddings or reproduce the offline experiment.
 

@@ -1,3 +1,4 @@
+import { match, neighbours, songs } from "./model.js";
 import { parseBlob, selectCover } from "./tags.js";
 import { Progress, features, shortlist, reorder, exposure } from "./rank.js";
 
@@ -47,7 +48,8 @@ function info(song, container) {
       "small",
       song.disabled
         ? "Unavailable in this browser"
-        : song.artist || "Unknown artist",
+        : (song.artist || "Unknown artist") +
+            (match(song) !== undefined ? " · LightGCN match" : ""),
     ),
   );
   container.append(square, text);
@@ -104,6 +106,9 @@ function render() {
   $("session").hidden = !library.length;
   $("start").hidden = !!library.length;
   $("count").textContent = library.length;
+  const n = library.filter((s) => match(s) !== undefined).length;
+  $("matches").textContent =
+    n + " of " + library.length + " tracks match LightGCN tags";
   const query = $("filter").value.trim().toLowerCase();
   const filtered = library.filter((s) =>
     (s.artist + " " + s.title).toLowerCase().includes(query),
@@ -132,6 +137,14 @@ function drawRanking() {
     updateProgress();
     return;
   }
+  const blended = pool.filter((r) => r.blended).length;
+  $("source").textContent = blended
+    ? "LightGCN + metadata for " +
+      blended +
+      " of " +
+      pool.length +
+      " candidates. Remaining scores use metadata."
+    : "Scoring by metadata alone. LightGCN needs a matching listen and candidate.";
   const level = Number($("strength").value);
   $("level").textContent = level + "%";
   const base = reorder(pool, 0),
@@ -384,3 +397,50 @@ document.addEventListener("drop", (e) => {
   add(Array.from(e.dataTransfer.files));
 });
 $("reset").onclick = () => location.reload();
+
+// This fixed comparison never reads or modifies the listener's library.
+for (const { artist, title, id } of songs)
+  $("reference").add(new Option(artist + " — " + title, String(id)));
+function compare() {
+  const pool = neighbours(Number($("reference").value));
+  const level = Number($("adjust").value);
+  $("amount").textContent = level + "%";
+  const result = reorder(pool, level / 100);
+  const base = exposure(pool.slice(0, 10), pool),
+    after = exposure(result, pool);
+  $("changes").replaceChildren(
+    ...[
+      ["Artists", base.artists, after.artists],
+      ["Gini", base.gini.toFixed(3), after.gini.toFixed(3)],
+    ].map(([label, a, b]) => {
+      const stat = element("div");
+      stat.append(element("small", label), element("strong", a + " → " + b));
+      return stat;
+    }),
+  );
+  $("neighbours").replaceChildren(
+    ...result.map(({ song, score, rank }, i) => {
+      const item = element("li");
+      const delta = rank - i - 1;
+      const name = element("div");
+      name.append(element("b", song.title), element("small", song.artist));
+      const bar = element("span", undefined, "similarity");
+      bar.style.setProperty("--score", score * 100 + "%");
+      item.append(
+        element("span", String(i + 1).padStart(2, "0")),
+        name,
+        element(
+          "span",
+          delta ? (delta > 0 ? "↑" : "↓") + Math.abs(delta) : "·",
+          delta > 0 ? "up" : "down",
+        ),
+        bar,
+        element("span", score.toFixed(3)),
+      );
+      return item;
+    }),
+  );
+}
+$("reference").onchange = compare;
+$("adjust").oninput = compare;
+compare();
