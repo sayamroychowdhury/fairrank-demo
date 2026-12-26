@@ -1,186 +1,19 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>FairRank · Artist exposure in music recommendations</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; media-src blob:; img-src blob: 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <meta charset="UTF-8" />
     <meta
-      name="description"
-      content="Explore the effect of exposure-aware ranking on music discovery and listener relevance using held-out Last.fm 1K results."
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="study.css" />
-    <script defer src="study.js"></script>
+    <meta name="theme-color" content="#121214" />
+    <title>FairRank · Try music recommendations</title>
+    <script type="module" crossorigin src="./app/listener.js?v=d162beab14"></script>
+    <link rel="stylesheet" crossorigin href="./app/index.css?v=f5120551e0">
   </head>
-  <body>
-    <header>
-      <div class="wrap nav">
-        <a class="brand" href="./"
-          ><img src="mark.svg" alt="" width="35" height="35" />FairRank</a
-        >
-        <nav>
-          <a href="#results">Results</a><a href="#method">Method</a
-          ><a class="try" href="./player/"
-            >Try the player <span aria-hidden="true">→</span></a
-          >
-        </nav>
-      </div>
-    </header>
-    <main class="wrap">
-      <section class="intro">
-        <div>
-          <div class="eyebrow">
-            Last.fm 1K &nbsp; / &nbsp; Recommendation study
-          </div>
-          <h1>Who gets heard<span>?</span></h1>
-          <p>
-            Can more artists reach listeners without making the music less
-            relevant? Compare a personalised ranking with the same tracks
-            reordered for artist exposure.
-          </p>
-          <div id="stats"></div>
-          <a class="model-link" href="./player/#model">Compare 24 songs with LightGCN →</a>
-        </div>
-        <div class="art" aria-hidden="true">
-          <div class="cover">
-            <div class="circle"></div>
-            <div class="wave"></div>
-          </div>
-          <div class="disc"></div>
-        </div>
-      </section>
-      <section id="results" aria-label="Interactive results" hidden>
-        <div class="toolbar">
-          <div
-            class="tabs"
-            id="tasks"
-            role="group"
-            aria-label="Prediction task"
-          ></div>
-          <div class="cutoff">
-            <select
-              id="prefix"
-              aria-label="Cold-start history length"
-              hidden
-            ></select>
-            <label for="cut">Show</label
-            ><select id="cut">
-              <option value="5">Top 5</option>
-              <option selected value="10">Top 10</option>
-              <option value="20">Top 20</option>
-            </select>
-          </div>
-        </div>
-        <p id="population"></p>
-        <div id="summary" aria-live="polite"></div>
-        <div class="board">
-          <article class="chart">
-            <div class="charthead">
-              <div>
-                <div class="eyebrow">Model comparison</div>
-                <h2 id="chartTitle"></h2>
-              </div>
-              <select aria-label="Chart metric" id="metric"></select>
-            </div>
-            <p id="definition"></p>
-            <div id="bars"></div>
-            <div class="scale" id="scale"></div>
-            <div class="foot">
-              <label><input id="all" type="checkbox" /> Include variants</label
-              ><span id="spread"></span>
-            </div>
-          </article>
-          <aside>
-            <div class="eyebrow">Head to head</div>
-            <h2>What changed?</h2>
-            <select
-              id="compare"
-              aria-label="Compare against the unadjusted hybrid"
-            >
-              <option value="FairRank">FairRank · validation choice</option>
-              <option value="Allocation">Allocation · round robin</option>
-              <option value="Adaptive">Adaptive · by listener</option>
-              <option value="Strength 0.02">Fixed penalty · 0.02</option>
-              <option value="Strength 0.05">Fixed penalty · 0.05</option>
-              <option value="Strength 0.1">Fixed penalty · 0.10</option>
-              <option value="Strength 0.2">Fixed penalty · 0.20</option>
-            </select>
-            <p id="finding" aria-live="polite"></p>
-            <div id="comp"></div>
-            <p class="note" id="note"></p>
-          </aside>
-        </div>
-        <details id="table">
-          <summary>All model scores and seed variation</summary>
-          <div class="scroll"><table></table></div>
-        </details>
-      </section>
-      <p role="status" id="status">Loading verified results…</p>
-      <section id="method">
-        <div class="eyebrow">Method</div>
-        <h2>How the experiment works</h2>
-        <div class="steps">
-          <article>
-            <b>01</b>
-            <h3>Split by time</h3>
-            <p id="split"></p>
-          </article>
-          <article>
-            <b>02</b>
-            <h3>Rank for relevance</h3>
-            <p id="blend"></p>
-          </article>
-          <article>
-            <b>03</b>
-            <h3>Adjust exposure</h3>
-            <p id="adjust"></p>
-          </article>
-        </div>
-        <p id="caveat"></p>
-        <details>
-          <summary>How to read the comparisons</summary>
-          <p>
-            <strong>Baselines.</strong> Popularity favours the most played
-            tracks. Item CF finds music played by the same listeners. Metadata
-            compares artists and words in titles. BPR learns to rank observed
-            tracks above unobserved ones. LightGCN learns from a graph of
-            listeners and tracks.
-          </p>
-          <p>
-            <strong>Artist exposure.</strong> The first recommendation gets
-            weight 1. The weight at position r is 1 / log₂(r + 1). Gini includes
-            every artist in the training catalogue, even those receiving no
-            exposure. Artist coverage counts how many appeared at least once.
-          </p>
-          <p>
-            <strong>Allocation.</strong> A
-            <a href="https://github.com/gourabkumarpatro/FairRec_www_2020"
-              >FairRec-inspired</a
-            >
-            baseline assigns tracks in rounds with a cap per artist, then fills
-            remaining slots by relevance. A zero cap can make it identical to
-            the hybrid. Neither this comparator nor FairRank guarantees a fair
-            allocation.
-          </p>
-          <p>
-            <strong>Variants.</strong> Fixed strengths change the exposure
-            penalty. Adaptive scales it using the listener’s history. No novelty
-            removes the novelty bonus. No recency removes the short-term
-            channels. The main comparison uses validation-selected settings.
-          </p>
-        </details>
-      </section>
-    </main>
-    <footer class="wrap">
-      <div>
-        <strong>FairRank</strong> ·
-        <a href="https://github.com/sayamroychowdhury/fairrank-demo"
-          >Explorer source ↗</a
-        ><br />Data from <a href="https://www.last.fm/">Last.fm</a> via
-        <a href="https://zenodo.org/records/6090214">Òscar Celma, UPF</a> ·
-        Non-commercial research
-      </div>
-      <div id="version"></div>
-    </footer>
+  <body style="margin: 0; background: #121214">
+    <div id="root"><p style="color:white;padding:24px;font-family:sans-serif">Loading FairRank…</p></div>
   </body>
 </html>

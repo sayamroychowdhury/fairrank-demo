@@ -36,13 +36,17 @@ export function features(song) {
   return f;
 }
 
-export function shortlist(library, last) {
+export function shortlist(
+  library,
+  last,
+  weightOf = (song) => Math.log2(1 + song.plays) + (song === last ? 0.7 : 0),
+) {
   if (!last || !last.plays) return [];
   const profile = new Map(),
     weights = new Map();
   for (const song of library) {
-    if (!song.plays) continue;
-    const weight = Math.log2(1 + song.plays) + (song === last ? 0.7 : 0);
+    const weight = weightOf(song);
+    if (!weight) continue;
     const id = match(song);
     if (id !== undefined) weights.set(id, (weights.get(id) || 0) + weight);
     for (const [key, value] of song.features)
@@ -54,7 +58,7 @@ export function shortlist(library, last) {
   const norm = Math.sqrt(squared) || 1;
   const pool = [];
   for (const song of library) {
-    if (song === last || song.disabled) continue;
+    if (song === last || song.disabled || song.rating === -1) continue;
     let score = 0;
     for (const [key, value] of song.features)
       score += value * (profile.get(key) || 0);
@@ -73,7 +77,7 @@ export function shortlist(library, last) {
 
 // Reorder the same candidates using a within-list penalty. Unknown artists
 // get no artist penalty and do not count as evidence of artist diversity.
-export function reorder(candidates, strength, limit = 10) {
+export function reorder(candidates, strength, limit = 10, adjust = () => 0) {
   const remaining = candidates.slice(),
     seen = new Map(),
     result = [];
@@ -85,7 +89,8 @@ export function reorder(candidates, strength, limit = 10) {
       const { score, song } = remaining[i];
       if (score < floor) break;
       const adjusted =
-        score - strength * 0.35 * (seen.get(artistKey(song)) || 0);
+        score +
+        strength * (adjust(song) - 0.35 * (seen.get(artistKey(song)) || 0));
       if (adjusted > best) {
         best = adjusted;
         pick = i;

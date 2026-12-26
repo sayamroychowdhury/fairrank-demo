@@ -1,6 +1,16 @@
 # FairRank
 
-[Open the results explorer](https://sayamroychowdhury.github.io/fairrank-demo/) · [Try the local player](https://sayamroychowdhury.github.io/fairrank-demo/player/)
+[Open FairRank](https://sayamroychowdhury.github.io/fairrank-demo/) · [Study results](https://sayamroychowdhury.github.io/fairrank-demo/study.html) · [Detailed comparison](https://sayamroychowdhury.github.io/fairrank-demo/player/)
+
+## Try FairRank
+
+Open the guest app with no sign-in or music files. Pick up to three songs from a 24-song selection, switch between relevance and exposure-aware rankings, and adjust artist exploration. The top ten excludes your picks. The arrows show movement from similarity order. Lower exposure Gini means artists share the ranked positions more evenly. The preview uses trained LightGCN similarities and creates no listening history.
+
+For playback, import authorised music from your device. Try several songs by different artists with a shared genre. Listen for 30 seconds or half a track, whichever comes first. Visit Home for recommendations. You can play the suggestions, like songs, make playlists, edit tags and adjust exploration in settings. Tracks with no shared metadata or model signal may have no suggestions.
+
+The guest player runs in browser memory. Reloading clears music, playlists, tag edits and history. Audio stays on your device. The app uses a small table of trained similarities and metadata. The full offline experiment below evaluates a larger hybrid model.
+
+## Study results
 
 An interactive study of how artist exposure changes when a music recommender reorders a personalised shortlist. Select next-track prediction, discovery or cold start, choose the number of recommendations, then compare the relevance-only hybrid against FairRank, a round-robin allocation or a specific exposure penalty. Every selection displays a recorded evaluation.
 
@@ -22,9 +32,9 @@ The test lists have 20 positions. The top 5 and top 10 are prefixes. Artist expo
 
 The site includes 276 pairwise cosine similarities rounded to six decimals from the study's LightGCN item export. A score describes proximity in the learned listener–song graph. It does not measure acoustic similarity. The comparison leaves listening history untouched.
 
-## Try the player
+## Detailed player comparison
 
-Choose a few authorised songs from multiple artists. A shared genre helps the player find related songs. Listen for 30 seconds or half the song, whichever comes first. Seeking ahead does not count. Compare the relevance order with the exposure-aware order, then change the exploration slider. Use the pencil to edit tags in memory.
+Open [the comparison player](player/) and choose a few authorised songs from multiple artists. A shared genre helps the player find related songs. Listen for 30 seconds or half the song, whichever comes first. Seeking ahead does not count. Compare the relevance order with the exposure-aware order, then change the exploration slider. Use the pencil to edit tags in memory.
 
 This browser-only demonstration matches artist, album, genre and title features against a session profile. The player matches artist and title to the selection after Unicode, case and whitespace normalisation. Matching tags cannot identify a specific recording. When the candidate and at least one qualifying listen match, the player blends 60% LightGCN cosine with 40% metadata cosine. Other candidates use metadata alone.
 
@@ -34,4 +44,4 @@ Audio and tag edits stay in the tab. Refresh or clear the session to reset the p
 
 ## Run locally
 
-Serve this directory with `python3 -m http.server 8080 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8080/). The static client includes the prebuilt metadata parser. To rebuild it with Node.js 22 or later, run `npm ci`, `npm run build` and `npm test`. See [third-party notices](player/NOTICES.txt). It reads aggregate results from `results.json`. It does not include the private music player, raw histories, trained model files or recordings.
+Serve this directory with `python3 -m http.server 8080 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8080/). The site includes the compiled guest interface in `app/`, the session code in `guest-session.js` and the prebuilt metadata parser. See the [app credits](app-notices.txt). To rebuild it with Node.js 22 or later, run `npm ci`, `npm run build` and `npm test`. See [third-party notices](player/NOTICES.txt). The study reads aggregate results from `results.json`. It does not include the private music player, raw histories, trained model files or recordings.

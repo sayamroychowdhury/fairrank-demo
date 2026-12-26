@@ -1,5 +1,5 @@
 import { match, neighbours, songs } from "./model.js";
-import { parseBlob, selectCover } from "./tags.js";
+import { readAudio } from "./audio.js";
 import { Progress, features, shortlist, reorder, exposure } from "./rank.js";
 
 const $ = (id) => document.getElementById(id);
@@ -278,23 +278,6 @@ $("edit").querySelector("form").onsubmit = (e) => {
   $("edit").close();
   render();
 };
-function probe(url) {
-  return new Promise((resolve) => {
-    const test = new Audio();
-    const timeout = setTimeout(() => finish(0), 10000);
-    function finish(seconds) {
-      clearTimeout(timeout);
-      test.onloadedmetadata = test.onerror = null;
-      test.removeAttribute("src");
-      test.load();
-      resolve(Number.isFinite(seconds) && seconds > 0 ? seconds : 0);
-    }
-    test.preload = "metadata";
-    test.onloadedmetadata = () => finish(test.duration);
-    test.onerror = () => finish(0);
-    test.src = url;
-  });
-}
 async function add(files) {
   if (importing || !files.length) return;
   importing = true;
@@ -303,69 +286,14 @@ async function add(files) {
     for (const [index, file] of files.entries()) {
       $("status").textContent =
         "Checking audio " + (index + 1) + " of " + files.length + "…";
-      if (
-        !(
-          file.type.startsWith("audio/") ||
-          /\.(mp3|m4a|ogg|wav|flac|opus)$/i.test(file.name)
-        ) ||
-        !file.size ||
-        file.size > 150 * 1024 ** 2
-      ) {
+      const song = await readAudio(file, (id) =>
+        library.some((s) => s.id === id),
+      );
+      if (!song) {
         skipped++;
         continue;
       }
-      const id = JSON.stringify([file.name, file.size, file.lastModified]);
-      if (library.some((s) => s.id === id)) {
-        skipped++;
-        continue;
-      }
-      const url = URL.createObjectURL(file);
-      const duration = await probe(url);
-      if (!duration) {
-        URL.revokeObjectURL(url);
-        skipped++;
-        continue;
-      }
-      let tags = {},
-        art;
-      try {
-        tags = (
-          await parseBlob(file, { duration: false, skipPostHeaders: true })
-        ).common;
-        const image = selectCover(tags.picture);
-        if (
-          image &&
-          /^image\/(jpeg|png|webp)$/.test(image.format) &&
-          image.data.length < 5e6
-        )
-          art = URL.createObjectURL(
-            new Blob([image.data], { type: image.format }),
-          );
-      } catch {
-        /* Playable files may have no usable tags. */
-      }
-      const stem = file.name.replace(/\.[^.]+$/, "").replace(/^\d+\s+-\s+/, "");
-      const parts = stem.split(/\s+[-–—]\s+/);
-      const text = (value) =>
-        String(value || "")
-          .trim()
-          .slice(0, 180);
-      const song = {
-        id,
-        url,
-        duration,
-        art,
-        index: library.length,
-        plays: 0,
-        title:
-          text(
-            tags.title ||
-              (parts.length > 1 ? parts.slice(1).join(" - ") : stem),
-          ) || "Untitled",
-        artist: text(tags.artist || (parts.length > 1 ? parts[0] : "")),
-        album: text(tags.album),
-        genre: text(tags.genre?.[0]),
-      };
+      song.index = library.length;
       song.features = features(song);
       library.push(song);
     }
