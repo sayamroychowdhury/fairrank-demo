@@ -1,6 +1,6 @@
 # FairRank
 
-[Open the results explorer](https://sayamroychowdhury.github.io/fairrank-demo/)
+[Open the results explorer](https://sayamroychowdhury.github.io/fairrank-demo/) · [Try the local player](https://sayamroychowdhury.github.io/fairrank-demo/player/)
 
 An interactive study of how artist exposure changes when a music recommender reorders a personalised shortlist. Select next-track prediction, discovery or cold start, choose the number of recommendations, then compare the relevance-only hybrid against FairRank, a round-robin allocation or a specific exposure penalty. Every selection displays a recorded evaluation.
 
@@ -16,6 +16,14 @@ An interactive study of how artist exposure changes when a music recommender reo
 
 The test lists have 20 positions. The top 5 and top 10 are prefixes. Artist exposure sums 1/log₂(rank + 1) across lists. Gini includes training artists with zero exposure. Tail share measures exposure outside the most played fifth of artists. The full table shows means and sample standard deviations for seeds 42, 123 and 2026. All seeds share a single split. Results describe offline ranking, not changes in actual listening behaviour.
 
+## Try the player
+
+Choose a few authorised songs from multiple artists. A shared genre helps the player find related songs. Listen for 30 seconds or half the song, whichever comes first. Seeking ahead does not count. Compare the relevance order with the exposure-aware order, then change the exploration slider. Use the pencil to edit tags in memory.
+
+This browser-only demonstration matches artist, album, genre and title features against a session profile. Repeat plays contribute logarithmically and the latest qualifying listen gets extra weight. The slider adjusts a penalty for an artist already appearing higher in the list. A promoted song must retain at least 70% of the strongest remaining score. Gini covers artists in the candidate pool and is hidden when artist tags are missing.
+
+Audio and tag edits stay in the tab. Refresh or clear the session to reset the player. This separate demonstration does not serve trained embeddings or reproduce the offline experiment.
+
 ## Run locally
 
-Serve this directory with `python3 -m http.server 8080 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8080/). This static client has no build step. It reads aggregate results from `results.json`. It does not include the private music player, raw histories, trained model files or recordings.
+Serve this directory with `python3 -m http.server 8080 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8080/). The static client includes the prebuilt metadata parser. To rebuild it with Node.js 22 or later, run `npm ci`, `npm run build` and `npm test`. See [third-party notices](player/NOTICES.txt). It reads aggregate results from `results.json`. It does not include the private music player, raw histories, trained model files or recordings.

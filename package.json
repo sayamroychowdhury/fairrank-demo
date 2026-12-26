@@ -1,0 +1,16 @@
+{
+  "name": "fairrank-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-tags.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "music-metadata": "13.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

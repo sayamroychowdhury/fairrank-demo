@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; media-src blob:; img-src blob: 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FairRank · Local player</title>
+    <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../study.css" />
+    <link rel="stylesheet" href="player.css" />
+    <script type="module" src="player.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="../" target="_blank" rel="noopener"
+          ><img src="../mark.svg" alt="" width="35" height="35" />FairRank</a
+        >
+        <nav>
+          <a href="#how">How it works</a
+          ><a href="../#results" target="_blank" rel="noopener"
+            >Study results ↗</a
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro" id="start">
+        <div>
+          <div class="eyebrow">
+            Listening demo &nbsp; / &nbsp; On this device
+          </div>
+          <h1>Your music,<br />ranked two ways<span>.</span></h1>
+          <p>
+            Play a song and see how artist exposure changes the order of your
+            recommendations.
+          </p>
+          <button class="action pick">
+            <span aria-hidden="true">+</span> Choose audio files
+          </button>
+          <small>Or drop files here. Audio stays in this tab.</small>
+        </div>
+        <div class="art" aria-hidden="true">
+          <div class="cover">
+            <div class="circle"></div>
+            <div class="wave"></div>
+          </div>
+          <div class="disc"></div>
+        </div>
+      </section>
+      <input
+        id="files"
+        type="file"
+        accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.opus"
+        multiple
+        hidden
+      />
+      <p id="status" role="status"></p>
+      <section id="session" hidden>
+        <div class="toolbar">
+          <div>
+            <div class="eyebrow">Listening demo · Metadata only</div>
+            <h1>Your library</h1>
+          </div>
+          <div class="buttons">
+            <button id="reset">Clear session</button
+            ><button class="action pick">+ Add songs</button>
+          </div>
+        </div>
+        <div class="columns">
+          <section class="shelf">
+            <div class="toolbar">
+              <h2>Songs <span id="count"></span></h2>
+              <input
+                type="search"
+                id="filter"
+                placeholder="Search title or artist"
+                aria-label="Search title or artist"
+              />
+            </div>
+            <div id="songs"></div>
+          </section>
+          <section class="mix" id="mix">
+            <div class="eyebrow">Artist exposure</div>
+            <h2>Made for you</h2>
+            <div id="empty">
+              <p id="explain">
+                Choose a song to start listening. Recommendations appear after
+                30 seconds or half the track, whichever comes first.
+              </p>
+              <progress max="1" value="0" id="earned" hidden></progress>
+            </div>
+            <div id="ready" hidden>
+              <div class="toolbar">
+                <label for="strength">Artist exploration</label
+                ><output for="strength" id="level"></output>
+              </div>
+              <input
+                type="range"
+                id="strength"
+                min="0"
+                max="100"
+                value="75"
+                step="5"
+              />
+              <div id="comparison" aria-live="polite"></div>
+              <p id="caption"></p>
+              <div class="tabs" role="group" aria-label="Recommendation order">
+                <button id="original" aria-pressed="false">Relevance</button
+                ><button id="balanced" aria-pressed="true">
+                  Exposure-aware
+                </button>
+              </div>
+              <div id="picks"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="how">
+        <div class="eyebrow">How it works</div>
+        <div class="steps">
+          <article>
+            <b>01</b>
+            <h3>Bring a few songs</h3>
+            <p>
+              Choose audio you have permission to play. Try several artists in
+              the same genre and a few tracks by your favourite. Use the pencil
+              to fix missing tags.
+            </p>
+          </article>
+          <article>
+            <b>02</b>
+            <h3>Build a listening profile</h3>
+            <p>
+              Listen for 30 seconds or half a song. The player compares artist,
+              album, genre and title tags in this tab. The trained Last.fm model
+              stays private.
+            </p>
+          </article>
+          <article>
+            <b>03</b>
+            <h3>Compare the lists</h3>
+            <p>
+              Turn up exploration to reduce repeated artists. The player only
+              promotes songs with at least 70% of the best remaining score. Some
+              lists stay the same.
+            </p>
+          </article>
+        </div>
+        <details>
+          <summary>Privacy and scoring details</summary>
+          <p>
+            No audio or listening history is uploaded. Refreshing or clearing
+            this tab resets your session. The session starts empty and uses only
+            files you choose.
+          </p>
+          <p>
+            Both lists use up to 100 related tracks, excluding your latest
+            qualifying listen. Each displayed rank gets weight 1 / log₂(rank +
+            1). Gini compares those weights across all artists in the shortlist,
+            including artists with zero placements. Lower means more even
+            exposure.
+          </p>
+          <p>
+            The exploration slider penalises repeat artists within this list.
+            This local illustration uses different signals from the
+            <a href="../#method" target="_blank" rel="noopener">offline study</a
+            >.
+            <a href="./NOTICES.txt" target="_blank" rel="noopener"
+              >Software credits</a
+            >
+          </p>
+        </details>
+      </section>
+    </main>
+    <div class="deck" hidden>
+      <div class="wrap">
+        <div id="playing"></div>
+        <audio
+          controls
+          preload="metadata"
+          aria-label="Playback controls"
+        ></audio>
+        <div class="buttons">
+          <button id="prev" aria-label="Previous song">←</button
+          ><button id="next" aria-label="Next song">→</button>
+        </div>
+      </div>
+    </div>
+    <dialog id="edit">
+      <form method="dialog">
+        <h2>Edit tags for this session</h2>
+        <label>Title<input name="title" required maxlength="180" /></label>
+        <label>Artist<input name="artist" maxlength="180" /></label>
+        <label>Album<input name="album" maxlength="180" /></label>
+        <label>Genre<input name="genre" maxlength="180" /></label>
+        <div class="buttons">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="action">Save tags</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

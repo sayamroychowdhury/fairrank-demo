@@ -646,3 +646,21 @@ aside,
 .cutoff {
   gap: 8px;
 }
+.try {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+  background: var(--ink);
+  padding: 10px 16px;
+  border-radius: 24px;
+}
+nav .try:hover {
+  background: var(--rust);
+  color: white;
+}
+@media (max-width: 430px) {
+  nav:has(.try) a:not(.try) {
+    display: none;
+  }
+}
